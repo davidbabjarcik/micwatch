@@ -48,9 +48,25 @@ K tomu test mikrofónu s verdiktom, ring-out pri ladení zostavy, presety relác
 
 Snímky sú z demo režimu s umelým zvukom.
 
-## Spustenie
+## Inštalácia
 
-Potrebný je Python 3.11 alebo novší. Inštalačné balíky zatiaľ nie sú, apka sa spúšťa zo zdrojového kódu.
+Hotové balíky sú vo [vydaniach](https://github.com/davidbabjarcik/micwatch/releases). Python netreba.
+
+| Systém | Súbor | Postup |
+|---|---|---|
+| Windows 10 a 11 | `MicWatch-windows.zip` | rozbaliť celý priečinok a spustiť `MicWatch.exe` |
+| macOS na Apple Silicon | `MicWatch-macos-arm64.zip` | rozbaliť, presunúť `MicWatch.app` do Aplikácií a otvoriť |
+
+Balíky nie sú podpísané certifikátom, preto systém pri prvom spustení varuje:
+
+- **Windows:** v okne SmartScreen zvoliť „Ďalšie informácie“ a potom „Napriek tomu spustiť“.
+- **macOS:** po prvom pokuse o otvorenie ísť do Systémové nastavenia, Súkromie a bezpečnosť, a zvoliť „Napriek tomu otvoriť“. Potom povoliť prístup k mikrofónu.
+
+Mac balík prešiel len automatickou skúškou bez zvukovej karty, na skutočnom Macu vyskúšaný nie je.
+
+## Spustenie zo zdrojového kódu
+
+Potrebný je Python 3.11 alebo novší.
 
 Windows:
 
@@ -60,7 +76,7 @@ python -m venv .venv
 .venv\Scripts\python -m micwatch
 ```
 
-macOS a Linux (na týchto systémoch zatiaľ nevyskúšané):
+macOS a Linux (na Linuxe nevyskúšané):
 
 ```bash
 python3 -m venv .venv
@@ -80,7 +96,10 @@ Na Linuxe potrebuje okno ešte balíky GTK alebo Qt podľa [návodu pywebview](h
 ```powershell
 .venv\Scripts\pip install -r requirements-dev.txt
 .venv\Scripts\python -m pytest
+.venv\Scripts\pyinstaller packaging/micwatch.spec
 ```
+
+Posledný príkaz zostaví balík pre systém, na ktorom beží. Oba balíky naraz zostaví akcia „Balíky“ na GitHube.
 
 Detekcia je overená na umelých signáloch. S Focusritom v štúdiu ešte vyskúšaná nie je a prahy sa budú dolaďovať.
 
