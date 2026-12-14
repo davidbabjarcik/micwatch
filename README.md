@@ -1,10 +1,17 @@
-<p><img src="assets/micwatch.png" alt="Logo MicWatch" width="120"></p>
+<div align="center">
+
+<img src="assets/micwatch.png" alt="Logo MicWatch" width="128">
 
 # MicWatch
 
-Sledovanie a testovanie mikrofónov v nahrávacom štúdiu **Rádia 9**.
+Sledovanie a testovanie mikrofónov v nahrávacom štúdiu Rádia 9
 
-<img src="docs/radio9.jpg" alt="Rádio 9" width="220">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/radio9-dark.svg">
+  <img src="docs/radio9-light.svg" alt="Rádio 9" width="180">
+</picture>
+
+</div>
 
 Mikrofóny idú cez jeden alebo viac interfejsov Focusrite do počítača. MicWatch priebežne analyzuje každý vstup a upozorní na poruchu. Zvuk len počúva: do reťazca nezasahuje a na výstupy Focusritu nič neposiela.
 
