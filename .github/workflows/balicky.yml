@@ -1,0 +1,46 @@
+name: Balíky
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+            binary: dist/MicWatch/MicWatch.exe
+          - os: macos-latest
+            name: macos-arm64
+            binary: dist/MicWatch.app/Contents/MacOS/MicWatch
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Závislosti
+        run: python -m pip install -r requirements.txt pytest pillow pyinstaller
+      - name: Testy
+        run: python -m pytest -q
+      - name: Zostavenie
+        run: pyinstaller --noconfirm packaging/micwatch.spec
+      - name: Skúška zabalenej aplikácie
+        run: python tools/smoke.py "${{ github.workspace }}/${{ matrix.binary }}"
+      - name: ZIP pre Windows
+        if: runner.os == 'Windows'
+        run: Compress-Archive -Path dist/MicWatch -DestinationPath MicWatch-${{ matrix.name }}.zip
+      - name: ZIP pre macOS
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/MicWatch.app MicWatch-${{ matrix.name }}.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MicWatch-${{ matrix.name }}
+          path: MicWatch-${{ matrix.name }}.zip

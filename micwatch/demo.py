@@ -13,6 +13,7 @@ import numpy as np
 from . import signals as s
 from .config import Preset
 from .engine.session import DeviceSession
+from .engine.worker import orphaned
 
 LOOP_SECONDS = 40
 BLOCK = s.RATE // 100
@@ -73,7 +74,7 @@ def run(device_key: str, thresholds: dict, channels: dict, output, commands) -> 
     started = time.monotonic()
     done = 0
     last_status = 0.0
-    while True:
+    while not orphaned(output):
         try:
             while True:
                 command = commands.get_nowait()

@@ -1,5 +1,13 @@
 # Zmeny
 
+## 0.2.0 (14. 12. 2026)
+
+### Pridané
+- Balíky pre Windows a macOS, netreba inštalovať Python.
+
+### Opravené
+- Po páde aplikácie už neostávajú bežať procesy, ktoré držia zvukové karty.
+
 ## 0.1.0 (14. 12. 2026)
 
 ### Pridané

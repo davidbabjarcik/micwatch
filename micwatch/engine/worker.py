@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import multiprocessing
 import queue
 import time
 
@@ -9,6 +10,15 @@ from .session import DeviceSession
 
 STATUS_SECONDS = 0.1
 STALL_SECONDS = 1.5
+
+
+def orphaned(output) -> bool:
+    """Po páde hlavného procesu nesmie zariadenie ostať otvorené."""
+    parent = multiprocessing.parent_process()
+    if parent is None or parent.is_alive():
+        return False
+    output.cancel_join_thread()  # neodoslané správy už nemá kto čítať
+    return True
 
 
 def run(device_key: str, thresholds: dict, channels: dict, output, commands) -> None:
@@ -48,7 +58,7 @@ def run(device_key: str, thresholds: dict, channels: dict, output, commands) -> 
         ) as stream:
             send({"type": "opened", "sample_rate": rate, "channel_count": device["channels"]})
             last_block = last_status = time.monotonic()
-            while True:
+            while not orphaned(output):
                 try:
                     command = commands.get_nowait()
                     if command["cmd"] == "stop":
