@@ -1,0 +1,1 @@
+"""Detektory pre jeden kanál."""

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws://127.0.0.1:*">
+  <title>MicWatch</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="radio9-logo.svg" alt="Rádio 9" width="118" height="25">
+      <strong>MicWatch</strong>
+    </div>
+    <nav aria-label="Zobrazenie">
+      <button type="button" data-view="mics" aria-current="page">Mikrofóny</button>
+      <button type="button" data-view="ringout">Ring-out</button>
+      <button type="button" data-view="events">Udalosti</button>
+      <button type="button" data-view="settings">Nastavenia</button>
+      <button type="button" data-view="help">Návod</button>
+    </nav>
+    <div class="summary" id="summary" role="status">Pripájam sa</div>
+  </header>
+
+  <div class="notice" id="notice" hidden></div>
+
+  <main>
+    <section id="view-mics">
+      <div id="channels"></div>
+      <div class="empty" id="empty" hidden>
+        <h1>Nie je vybraný žiadny mikrofón</h1>
+        <p>V nastaveniach zaškrtni zvukové karty, ktoré má MicWatch sledovať.</p>
+        <button type="button" data-view="settings">Otvoriť nastavenia</button>
+      </div>
+    </section>
+
+    <section id="view-ringout" class="page" hidden>
+      <h1>Ring-out</h1>
+      <p>Spusti pri ladení zostavy a pomaly pridávaj gain. Tu sa zbierajú všetky frekvencie, ktoré zazvonili.</p>
+      <div class="actions">
+        <button type="button" id="ringout-toggle">Spustiť ring-out</button>
+        <button type="button" id="ringout-clear">Vymazať zoznam</button>
+      </div>
+      <table>
+        <thead><tr><th>Frekvencia</th><th>Pásmo EQ</th><th>Mikrofóny</th><th>Stav</th><th>Počet</th></tr></thead>
+        <tbody id="ringout-rows"></tbody>
+      </table>
+    </section>
+
+    <section id="view-events" class="page" hidden>
+      <h1>Udalosti</h1>
+      <div class="actions">
+        <button type="button" id="open-logs">Otvoriť priečinok s logmi</button>
+      </div>
+      <table>
+        <thead><tr><th>Čas</th><th>Mikrofón</th><th>Čo sa stalo</th></tr></thead>
+        <tbody id="event-rows"></tbody>
+      </table>
+    </section>
+
+    <section id="view-help" class="page" hidden>
+      <h1>Ako používať MicWatch</h1>
+      <p>Apka mikrofóny len počúva a hlási problémy. Do zvuku nezasahuje.</p>
+
+      <h2>Prvé spustenie v štúdiu</h2>
+      <ol>
+        <li>Pripoj obe zvukové karty a zapni fantómové napájanie tam, kde ho mikrofón potrebuje.</li>
+        <li>V Nastaveniach zaškrtni obe karty a pri každej vstupy, na ktorých je mikrofón.</li>
+        <li>Na hlavnej obrazovke klikni na názov kanála a prepíš ho, napríklad na „Moderátor 1“.</li>
+        <li>Pri mikrofónoch, ktoré sa práve používajú, zaškrtni „Má byť živý“.</li>
+        <li>Nechaj v štúdiu ticho a pri každom mikrofóne stlač „Naučiť šum“. Trvá to 5 sekúnd.</li>
+        <li>Otestuj každý mikrofón a potom v Nastaveniach ulož preset.</li>
+      </ol>
+
+      <h2>Test mikrofónu</h2>
+      <p>Po stlačení „Test mikrofónu“ buď 4 sekundy ticho. Potom 8 sekúnd hovor normálnym hlasom. Apka vypíše, či je mikrofón v poriadku, alebo čo treba opraviť. Ďalšie testy porovnáva s posledným úspešným.</p>
+
+      <h2>Čo znamenajú stavy</h2>
+      <table>
+        <thead><tr><th>Stav</th><th>Význam</th><th>Čo spraviť</th></tr></thead>
+        <tbody>
+          <tr><td>V poriadku</td><td>Mikrofón je bez problémov</td><td>Nie je potrebné nič robiť</td></tr>
+          <tr><td>Ticho</td><td>Zo vstupu nič neprichádza a mikrofón nemusí byť živý</td><td>Ak má ísť, zaškrtni „Má byť živý“</td></tr>
+          <tr><td>Zvoní</td><td>Tón sa začína držať, môže to byť začiatok pískania</td><td>Uber gain alebo stiahni uvedené pásmo na EQ</td></tr>
+          <tr><td>Píska</td><td>Spätná väzba</td><td>Hneď uber hlasitosť a stiahni uvedené pásmo</td></tr>
+          <tr><td>Výpadok</td><td>Živý mikrofón stíchol</td><td>Skontroluj kábel, prijímač, batérie a gain</td></tr>
+          <tr><td>Praská</td><td>Krátke ostré skoky v signáli</td><td>Vymeň kábel alebo skontroluj konektor</td></tr>
+          <tr><td>Brum</td><td>Bručanie zo siete na 50 Hz</td><td>Skontroluj kábel a uzemnenie</td></tr>
+          <tr><td>Vysoký tón</td><td>Stále pískanie medzi 14 a 22 kHz, ktoré nemusí byť počuť</td><td>Skontroluj napájacie zdroje, prevodník a kabeláž</td></tr>
+          <tr><td>Presluch</td><td>Na vstupe počuť signál z iného vstupu tej istej karty</td><td>Skontroluj krabičku, konektory a kábel</td></tr>
+          <tr><td>Clipping</td><td>Vstup je prebudený</td><td>Uber gain na zvukovej karte</td></tr>
+          <tr><td>Odpojené</td><td>Karta zmizla z počítača</td><td>Skontroluj USB kábel, apka sa potom napojí sama</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Hľadanie porúch</h2>
+      <p>Uvoľnený kontakt: pohýb krabičkou a káblami a sleduj, či naskočí „Praská“ alebo „Výpadok“.</p>
+      <p>Presluch: hovor vždy len do jedného mikrofónu a sleduj ostatné. Zistí sa medzi vstupmi tej istej karty.</p>
+      <p>Občasný výpadok: zaškrtni „Má byť živý“, nauč šum a nechaj apku bežať. V Udalostiach ostane čas každého výpadku.</p>
+
+      <h2>Ring-out, udalosti a upozornenie</h2>
+      <p>Ring-out použi pri ladení reproduktorov v miestnosti s otvorenými mikrofónmi. Spusti ho, pomaly pridávaj gain a zapíš si pásma, ktoré zazvonili.</p>
+      <p>Záložka Udalosti ukazuje, čo sa stalo a kedy. To isté sa ukladá do súboru CSV pre každý deň.</p>
+      <p>Pípanie pri alarme je vypnuté. Zapneš ho v Nastaveniach a vyberieš slúchadlá alebo reproduktor počítača.</p>
+    </section>
+
+    <section id="view-settings" class="page" hidden>
+      <h1>Nastavenia</h1>
+
+      <h2>Zvukové karty a kanály</h2>
+      <div id="devices"></div>
+      <div class="actions"><button type="button" id="refresh">Obnoviť zoznam zariadení</button></div>
+
+      <h2>Preset relácie alebo akcie</h2>
+      <div class="actions">
+        <label>Uložené <select id="preset-list"></select></label>
+        <button type="button" id="preset-load">Načítať</button>
+      </div>
+      <div class="actions">
+        <label>Názov <input id="preset-name" maxlength="60" placeholder="napr. Ranná relácia"></label>
+        <button type="button" id="preset-save">Uložiť preset</button>
+      </div>
+
+      <h2>Zvukové upozornenie</h2>
+      <p>Pípne pri alarme na slúchadlách alebo reproduktore počítača. Výstupy Focusritu sa neponúkajú.</p>
+      <div class="actions">
+        <label class="check"><input type="checkbox" id="sound-enabled"> Pípať pri alarme</label>
+        <label>Výstup <select id="sound-output"></select></label>
+        <button type="button" id="sound-test">Skúšobný tón</button>
+      </div>
+
+      <h2>Prahy detekcie</h2>
+      <div id="thresholds"></div>
+      <div class="actions"><button type="button" id="thresholds-reset">Obnoviť predvolené prahy</button></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Made by DejvoLD © <span id="year"></span></span>
+    <span class="links">
+      <a href="https://www.instagram.com/david.babjarcik/" target="_blank" rel="noreferrer" title="Instagram" aria-label="Instagram">
+        <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.25" cy="6.75" r="0.9" class="dot"/></svg>
+      </a>
+      <a href="https://discord.com/users/521259942204932096" target="_blank" rel="noreferrer" title="Discord" aria-label="Discord">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
+      </a>
+      <a href="https://www.linkedin.com/in/d%C3%A1vid-babjar%C4%8D%C3%ADk-45814a387/" target="_blank" rel="noreferrer" title="LinkedIn" aria-label="LinkedIn">
+        <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 11v6"/><circle cx="8" cy="7.75" r="0.9" class="dot"/><path d="M12 17v-6m0 2.5c0-1.5 1-2.5 2.25-2.5S16.5 12 16.5 13.5V17"/></svg>
+      </a>
+      <a href="https://github.com/davidbabjarcik" target="_blank" rel="noreferrer" title="GitHub" aria-label="GitHub">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </span>
+    <span>MicWatch <span id="version"></span> pre Rádio 9</span>
+  </footer>
+
+  <template id="channel-template">
+    <article class="channel">
+      <div class="who">
+        <input class="name" maxlength="40" aria-label="Názov mikrofónu">
+        <div class="source"></div>
+        <label class="check"><input type="checkbox" class="expect"> Má byť živý</label>
+      </div>
+      <div class="status">
+        <div class="headline"><span class="state"></span><span class="freq"></span></div>
+        <div class="detail"></div>
+      </div>
+      <div class="level">
+        <div class="meter" role="meter" aria-label="Úroveň" aria-valuemin="-80" aria-valuemax="0">
+          <div class="fill"></div><div class="floor" hidden></div>
+        </div>
+        <div class="value"></div>
+        <div class="last"></div>
+      </div>
+      <div class="tools">
+        <button type="button" class="test">Test mikrofónu</button>
+        <button type="button" class="learn">Naučiť šum</button>
+        <button type="button" class="dismiss" hidden>Zavrieť výsledok</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
