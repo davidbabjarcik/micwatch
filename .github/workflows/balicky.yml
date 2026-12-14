@@ -18,6 +18,9 @@ jobs:
           - os: macos-latest
             name: macos-arm64
             binary: dist/MicWatch.app/Contents/MacOS/MicWatch
+          - os: macos-15-intel
+            name: macos-intel
+            binary: dist/MicWatch.app/Contents/MacOS/MicWatch
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
