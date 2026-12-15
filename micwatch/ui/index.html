@@ -17,6 +17,7 @@
     <nav aria-label="Zobrazenie">
       <button type="button" data-view="mics" aria-current="page">Mikrofóny</button>
       <button type="button" data-view="ringout">Ring-out</button>
+      <button type="button" data-view="loop">Slučka</button>
       <button type="button" data-view="events">Udalosti</button>
       <button type="button" data-view="settings">Nastavenia</button>
       <button type="button" data-view="help">Návod</button>
@@ -47,6 +48,33 @@
         <thead><tr><th>Frekvencia</th><th>Pásmo EQ</th><th>Mikrofóny</th><th>Stav</th><th>Počet</th></tr></thead>
         <tbody id="ringout-rows"></tbody>
       </table>
+    </section>
+
+    <section id="view-loop" class="page" hidden>
+      <h1>Skúška slučky</h1>
+      <p>Z výstupu karty sa pošle skúšobný signál cez krabičku a kompresor späť na vstup karty. Apka ho porovná s pôvodným a nájde brum, pískanie, presluch, skreslenie, výpadky a stratu výšok alebo hĺbok.</p>
+      <div class="warning">
+        <strong>Pred štartom</strong>
+        <ol>
+          <li>Výstup kompresora pripoj na vstup karty namiesto mixu. Mix a vysielanie nesmú skúšobný signál počuť.</li>
+          <li>Odpoj slúchadlá a monitory od výstupov karty.</li>
+          <li>Výstup 1 karty ide do krabičky pre mikrofón 1, výstup 2 do krabičky pre mikrofón 2 a tak ďalej.</li>
+        </ol>
+      </div>
+      <h2>Karty</h2>
+      <div id="loop-cards"></div>
+      <div class="actions">
+        <label>Úroveň signálu <input type="number" id="loop-level" min="-60" max="-6" step="1" value="-20"> dBFS</label>
+        <label>Popis merania <input id="loop-label" maxlength="40" placeholder="napr. Bez kompresora"></label>
+      </div>
+      <div class="actions">
+        <button type="button" id="loop-start" class="primary">Spustiť skúšku</button>
+        <button type="button" id="loop-cancel" hidden>Zrušiť</button>
+        <span id="loop-progress" role="status"></span>
+      </div>
+      <div class="notice" id="loop-message" hidden></div>
+      <div id="loop-changes" class="changes" hidden></div>
+      <div id="loop-results"></div>
     </section>
 
     <section id="view-events" class="page" hidden>
@@ -99,6 +127,9 @@
       <p>Uvoľnený kontakt: pohýb krabičkou a káblami a sleduj, či naskočí „Praská“ alebo „Výpadok“.</p>
       <p>Presluch: hovor vždy len do jedného mikrofónu a sleduj ostatné. Zistí sa medzi vstupmi tej istej karty.</p>
       <p>Občasný výpadok: zaškrtni „Má byť živý“, nauč šum a nechaj apku bežať. V Udalostiach ostane čas každého výpadku.</p>
+
+      <h2>Skúška slučky</h2>
+      <p>Záložka Slučka pošle zo zvukovej karty skúšobný signál cez krabičku a kompresor späť na vstup karty a nájde chyby reťazca. Výstup kompresora musí byť pripojený na vstup karty namiesto mixu a slúchadlá s monitormi odpojené od výstupov karty. Pri každom kanáli uvidíš nálezy s radou, čo skontrolovať. Opakovaním merania s kratším reťazcom zistíš, ktorý článok robí chybu.</p>
 
       <h2>Ring-out, udalosti a upozornenie</h2>
       <p>Ring-out použi pri ladení reproduktorov v miestnosti s otvorenými mikrofónmi. Spusti ho, pomaly pridávaj gain a zapíš si pásma, ktoré zazvonili.</p>

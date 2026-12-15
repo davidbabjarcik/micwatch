@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import multiprocessing as mp
 import os
 import queue
 import re
@@ -15,7 +16,7 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
-from . import __version__, demo as demo_module, sound
+from . import __version__, demo as demo_module, loopback, sound
 from .config import Preset, Thresholds
 from .engine import devices, worker
 from .engine.manager import Manager
@@ -24,6 +25,9 @@ from .events import ALARM
 from .ringout import RingOut
 
 BEEP_PAUSE_SECONDS = 4.0
+LOOP_HISTORY = 30
+LOOP_TIMEOUT_SECONDS = 240
+LOOP_KEEP = ("signal", "gain_db", "noise_dbfs", "thd_percent", "crosstalk_from", "response")
 
 # kľúč, skupina, popis, jednotka, krok
 THRESHOLD_FIELDS = (
@@ -100,6 +104,13 @@ class Controller:
         self.test_result: dict[tuple[str, int], dict] = {}
         self.offline: set[str] = set()
         self.error = ""
+
+        self.loop_outputs: list[str] = []
+        self.loop_choice: dict[str, str] = {}
+        self.loop_cancel = threading.Event()
+        self.loop = {"running": False, "progress": None, "message": "", "results": [], "changes": [], "time": "", "label": ""}
+        self.loop_level = -20.0
+        self.loop_history: list[dict] = [] if demo else _read_json(folder / "slucka.json").get("runs", [])
 
     # presety a nastavenia
 
@@ -232,7 +243,21 @@ class Controller:
             self.save_state()
         elif name == "refresh":
             self.manager.refresh()
-            self.outputs = sound.list_outputs()
+            self.outputs = [] if self.demo else sound.list_outputs()
+            self.refresh_loop_outputs()
+        elif name == "_call":
+            try:
+                command["fn"]()
+            except Exception as error:  # chybu dostane vlákno, ktoré o volanie požiadalo
+                command["box"].append(error)
+            finally:
+                command["done"].set()
+        elif name == "loop_choose":
+            self.loop_choice[str(command["device"])] = str(command["output"])
+        elif name == "start_loop":
+            self.start_loop(command)
+        elif name == "cancel_loop":
+            self.loop_cancel.set()
         elif name == "dismiss_test":
             self.test_result.pop((command["device"], command["channel"]), None)
         elif name == "set_threshold":
@@ -277,6 +302,182 @@ class Controller:
         else:
             raise ValueError(f"Neznámy príkaz: {name}")
 
+    # skúška slučky
+
+    def refresh_loop_outputs(self) -> None:
+        if self.demo:
+            self.loop_outputs = [f"{name} (výstup)" for name in demo_module.DEVICES]
+            return
+        try:
+            self.loop_outputs = sorted(d["name"] for d in devices.scan_outputs())
+        except RuntimeError as error:
+            self.loop_outputs = []
+            self.error = str(error)
+
+    def loop_output_for(self, key: str) -> str:
+        return self.loop_choice.get(key) or devices.guess_output(key, self.loop_outputs)
+
+    def _call(self, fn) -> None:
+        """Spustí `fn` vo vlákne ovládača: manager nie je určený na volanie z viacerých vlákien."""
+        done, box = threading.Event(), []
+        self.commands.put({"cmd": "_call", "fn": fn, "done": done, "box": box})
+        if not done.wait(20):
+            raise RuntimeError("Aplikácia neodpovedá")
+        if box:
+            raise box[0]
+
+    def start_loop(self, command: dict) -> None:
+        if self.loop["running"]:
+            raise ValueError("Skúška slučky už beží")
+        level = float(command.get("level", self.loop_level))
+        if not -60.0 <= level <= -6.0:
+            raise ValueError("Úroveň signálu musí byť medzi -60 a -6 dBFS")
+        self.loop_level = level
+        if not self.loop_outputs:
+            self.refresh_loop_outputs()
+        available = {d["key"]: d for d in self.manager.available}
+        plan = []
+        for key in [str(k) for k in command["devices"]]:
+            if key not in self.selected or key not in available or key in self.offline:
+                raise ValueError(f"Karta {key} nie je pripojená alebo vybraná")
+            output = str(command.get("outputs", {}).get(key) or self.loop_output_for(key))
+            if not output:
+                raise ValueError(f"Vyber výstup pre kartu {key}")
+            self.loop_choice[key] = output
+            channels = [i for i, c in sorted(self.manager.preset.devices.get(key, {}).items())
+                        if c.enabled and i < available[key]["channels"]]
+            if not channels:
+                raise ValueError(f"Karta {key} nemá zapnutý žiadny vstup")
+            plan.append((key, output, channels))
+        if not plan:
+            raise ValueError("Vyber aspoň jednu kartu")
+        self.loop_cancel.clear()
+        self.loop = {"running": True, "progress": {"step": 0, "total": 1, "text": "Pripravujem"}, "message": "",
+                     "results": [], "changes": [], "time": "", "label": str(command.get("label", "")).strip()[:40]}
+        threading.Thread(target=self._loop_job, args=(plan, level, self.loop["label"]), daemon=True).start()
+
+    def _loop_run(self, key: str, output: str, channels: list[int], level: float, index: int, count: int) -> list[dict]:
+        context = mp.get_context("spawn")
+        results = context.Queue()
+        request = {"demo": self.demo, "device": key, "output": output, "channels": channels,
+                   "level_dbfs": level, "rate": 48000}
+        process = context.Process(target=loopback.process_main, args=(request, results), daemon=True)
+        process.start()
+        deadline = time.monotonic() + LOOP_TIMEOUT_SECONDS
+        try:
+            while True:
+                if self.loop_cancel.is_set():
+                    raise RuntimeError("Skúška bola zrušená")
+                if time.monotonic() > deadline:
+                    raise RuntimeError("Skúška trvá príliš dlho")
+                try:
+                    message = results.get(timeout=0.2)
+                except queue.Empty:
+                    if not process.is_alive():
+                        raise RuntimeError("Meranie neočakávane skončilo")
+                    continue
+                if message["type"] == "progress":
+                    text = f"{key}: {message['text']}" if count > 1 else message["text"]
+                    self.loop = {**self.loop, "progress": {"step": index, "total": count, "text": text,
+                                                           "inner": message["step"], "inner_total": message["total"]}}
+                elif message["type"] == "done":
+                    return message["passes"]
+                else:
+                    raise RuntimeError(message["message"])
+        finally:
+            if process.is_alive():
+                process.terminate()
+            process.join(1.0)
+
+    def _loop_job(self, plan: list, level: float, label: str) -> None:
+        names: dict[int, str] = {}
+        flat: dict[int, dict] = {}
+        origin: dict[int, tuple[str, int]] = {}
+        locals_: dict[str, dict] = {}
+        message = ""
+        try:
+            for position, (key, output, channels) in enumerate(plan):
+                self._call(lambda k=key: self._loop_pause(k))
+                try:
+                    passes = self._loop_run(key, output, channels, level, position, len(plan))
+                finally:
+                    self._call(lambda k=key: self.manager.resume(k))
+                merged = loopback.merge(passes)
+                locals_[key] = merged
+                base = len(flat)
+                for local, entry in merged.items():
+                    gid = base + local
+                    names[gid] = self.manager.preset.channel(key, local).name
+                    origin[gid] = (key, local)
+                    entry = dict(entry)
+                    if entry.get("crosstalk_from"):
+                        entry["crosstalk_from"] = {str(base + int(s)): v for s, v in entry["crosstalk_from"].items()}
+                    if entry.get("found_on") is not None:
+                        entry["found_on"] = base + entry["found_on"]
+                    flat[gid] = entry
+            loopback.evaluate(flat, names)
+        except (RuntimeError, ValueError, OSError) as error:
+            message = str(error)
+        results, changes = self._loop_rows(flat, names, origin, locals_, label)
+        self.loop = {"running": False, "progress": None, "message": message, "results": results,
+                     "changes": changes, "time": f"{datetime.now():%H:%M:%S}", "label": label}
+
+    def _loop_pause(self, key: str) -> None:
+        self.manager.pause(key)
+        for live in [k for k in self.live if k[0] == key]:
+            del self.live[live]
+
+    def _loop_rows(self, flat, names, origin, locals_, label) -> tuple[list[dict], list[str]]:
+        rows, changes = [], []
+        for gid, entry in sorted(flat.items()):
+            key, local = origin[gid]
+            isolation = loopback.worst_isolation(entry)
+            rows.append(
+                {
+                    "device": key,
+                    "index": local,
+                    "name": names[gid],
+                    "state": entry.get("state", "ok"),
+                    "findings": entry.get("findings", []),
+                    "signal": entry.get("signal", False),
+                    "gain_db": entry.get("gain_db"),
+                    "noise_dbfs": entry.get("noise_dbfs"),
+                    "snr_db": entry.get("snr_db"),
+                    "thd_percent": entry.get("thd_percent"),
+                    "delay_ms": entry.get("delay_ms"),
+                    "isolation": None if not isolation else {"db": isolation[0], "source": names.get(int(isolation[1]), ""), "bounded": isolation[3]},
+                    "response": entry.get("response", []),
+                }
+            )
+        stamp = datetime.now()
+        for key, merged in locals_.items():
+            local_names = {i: self.manager.preset.channel(key, i).name for i in merged}
+            before = next((r for r in reversed(self.loop_history) if r["device"] == key), None)
+            if before:
+                found = loopback.compare(merged, before["results"], local_names)
+                if found:
+                    when = before["time"] + (f", {before['label']}" if before["label"] else "")
+                    changes.append(f"Oproti meraniu z {when}:")
+                    changes += found
+            self.loop_history.append(
+                {
+                    "time": f"{stamp:%d. %m. %H:%M}",
+                    "label": label,
+                    "device": key,
+                    "results": {str(i): {k: r[k] for k in LOOP_KEEP if k in r} for i, r in merged.items()},
+                }
+            )
+        self.loop_history = self.loop_history[-LOOP_HISTORY:]
+        if not self.demo:
+            try:
+                self.folder.mkdir(parents=True, exist_ok=True)
+                (self.folder / "slucka.json").write_text(
+                    json.dumps({"runs": self.loop_history}, ensure_ascii=False), encoding="utf-8"
+                )
+            except OSError as error:
+                self.error = f"História skúšok sa nedá uložiť: {error}"
+        return rows, changes
+
     # stav pre UI
 
     def state(self) -> dict:
@@ -295,6 +496,8 @@ class Controller:
                         "name": config.name,
                         "expect_live": config.expect_live,
                         "floor": config.noise_floor_dbfs,
+                        "measuring": device in self.manager.paused,
+                        "lost": device in self.offline or device not in available,
                         "online": live is not None and device not in self.offline,
                         "live": live,
                         "last": self.last_event.get((device, index)),
@@ -331,6 +534,20 @@ class Controller:
             "preset": preset.name,
             "presets": self.preset_names(),
             "sound": {"enabled": self.sound_enabled, "output": self.sound_output, "outputs": self.outputs},
+            "loop": {
+                **self.loop,
+                "level": self.loop_level,
+                "outputs": self.loop_outputs,
+                "cards": [
+                    {
+                        "key": key,
+                        "present": key in available and key not in self.offline,
+                        "output": self.loop_output_for(key),
+                    }
+                    for key in self.selected
+                ],
+                "history": [{"time": r["time"], "label": r["label"], "device": r["device"]} for r in self.loop_history[-5:]],
+            },
         }
 
     def publish(self) -> None:

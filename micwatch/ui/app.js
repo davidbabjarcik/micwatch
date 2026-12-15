@@ -72,6 +72,8 @@ const nearestBand = (freq) => BANDS.reduce((a, b) => (Math.abs(Math.log2(freq / 
 
 function describe(channel) {
   const live = channel.live;
+  if (channel.measuring) return { state: "Skúška slučky", tone: "warn", detail: "Karta sa práve meria, sledovanie je na chvíľu pozastavené" };
+  if (!channel.online && !channel.lost) return { state: "Pripájam sa", tone: "idle", detail: "Karta sa na chvíľu napája" };
   if (!channel.online) return { state: "Odpojené", tone: "alarm", detail: "Skontroluj USB kábel. Po pripojení sa apka napojí sama." };
   if (live.test) {
     const silent = live.test.phase === "silence";
@@ -274,8 +276,103 @@ function renderSettings() {
   for (const item of state.thresholds) value(document.getElementById(`t-${item.key}`), item.value);
 }
 
+const LOOP_TONES = { ok: ["V poriadku", "ok"], vystraha: ["Vystraha", "warn"], chyba: ["Chyba", "alarm"] };
+const loopSelected = new Map();
+const number = (value, digits = 1) => value.toFixed(digits).replace(".", ",").replace("-", "−");
+
+function responseChart(points) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 300 96");
+  svg.setAttribute("class", "response");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Odozva reťazca od 50 Hz do 16 kHz");
+  const x = (freq) => 8 + (Math.log(freq / 50) / Math.log(16000 / 50)) * 284;
+  const y = (level) => 48 - Math.max(-12, Math.min(12, level)) * 4;
+  const add = (tag, attributes) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [key, val] of Object.entries(attributes)) node.setAttribute(key, val);
+    svg.append(node);
+  };
+  for (const level of [-6, 0, 6]) add("line", { x1: 8, x2: 292, y1: y(level), y2: y(level), class: level === 0 ? "zero" : "grid" });
+  add("polyline", { points: points.map(([f, v]) => `${x(f).toFixed(1)},${y(v).toFixed(1)}`).join(" "), class: "curve" });
+  return svg;
+}
+
+function loopResult(row) {
+  const [label, tone] = LOOP_TONES[row.state] || LOOP_TONES.ok;
+  const findings = row.findings.length
+    ? row.findings.map((f) => element("li", { className: f.severity }, element("strong", {}, f.message), element("span", {}, f.hint)))
+    : [element("li", { className: "none" }, element("strong", {}, row.signal ? "Nenašla sa žiadna chyba" : "Bez merania"))];
+  const metrics = [];
+  if (row.signal && row.gain_db !== null) {
+    const add = (name, value) => metrics.push(element("div", {}, element("dt", {}, name), element("dd", {}, value)));
+    add("Hlasitosť", `${number(row.gain_db)} dB`);
+    add("Šum", `${number(row.noise_dbfs, 0)} dBFS`);
+    add("Odstup od šumu", `${number(row.snr_db, 0)} dB`);
+    add("Skreslenie", `${number(row.thd_percent, 2)} %`);
+    add("Oneskorenie", `${Math.round(row.delay_ms)} ms`);
+    if (row.isolation) add("Presluch", `${row.isolation.bounded ? "nad " : ""}${number(row.isolation.db, 0)} dB`);
+  }
+  const node = element(
+    "article",
+    { className: "loop-result" },
+    element("div", { className: "loop-head" }, element("h3", {}, row.name), element("span", { className: "loop-state" }, label)),
+    element("ul", { className: "findings" }, ...findings),
+    element("dl", { className: "metrics" }, ...metrics)
+  );
+  node.dataset.tone = tone;
+  if (row.response.length) node.append(responseChart(row.response), element("p", { className: "caption" }, "Odozva od 50 Hz do 16 kHz, rozsah ±12 dB"));
+  return node;
+}
+
+function renderLoop() {
+  const loop = state.loop;
+  const cards = loop.cards;
+  for (const card of cards) if (!loopSelected.has(card.key)) loopSelected.set(card.key, true);
+  const outputs = [...new Set([...loop.outputs, ...cards.map((c) => c.output)].filter(Boolean))];
+  rebuild($("#loop-cards"), JSON.stringify([cards.map((c) => [c.key, c.present]), outputs]), () => {
+    if (!cards.length) return [element("p", {}, "Najprv v Nastaveniach vyber zvukové karty.")];
+    return cards.map((card) => {
+      const box = element("input", { type: "checkbox", checked: loopSelected.get(card.key) });
+      box.addEventListener("change", () => loopSelected.set(card.key, box.checked));
+      const select = element("select", { "aria-label": `Výstup pre ${card.key}`, id: `loop-out-${cards.indexOf(card)}` },
+        element("option", { value: "" }, "Vyber výstup karty"),
+        ...outputs.map((name) => element("option", { value: name }, name)));
+      select.addEventListener("change", () => send({ cmd: "loop_choose", device: card.key, output: select.value }));
+      return element("div", { className: "loop-card" },
+        element("label", { className: "check" }, box, card.present ? card.key : `${card.key} (nepripojené)`),
+        element("label", {}, "Výstup ", select));
+    });
+  });
+  cards.forEach((card, i) => {
+    const select = document.getElementById(`loop-out-${i}`);
+    if (select) {
+      value(select, card.output);
+      select.disabled = loop.running;
+    }
+  });
+  value($("#loop-level"), loop.level);
+  const chosen = cards.filter((c) => loopSelected.get(c.key));
+  $("#loop-start").disabled = loop.running || !chosen.length || chosen.some((c) => !c.present || !c.output);
+  $("#loop-cancel").hidden = !loop.running;
+  $("#loop-level").disabled = $("#loop-label").disabled = loop.running;
+  const progress = loop.progress;
+  text($("#loop-progress"), loop.running && progress ? `${progress.text}` : "");
+  text($("#loop-message"), loop.message);
+  $("#loop-message").hidden = !loop.message;
+  rebuild($("#loop-changes"), JSON.stringify(loop.changes), () => loop.changes.map((line) => element("p", {}, line)));
+  $("#loop-changes").hidden = loop.changes.length === 0;
+  rebuild($("#loop-results"), JSON.stringify([loop.time, loop.results.map((r) => [r.name, r.state])]), () =>
+    loop.results.length
+      ? [element("h2", {}, `Výsledok z ${loop.time}${loop.label ? `, ${loop.label}` : ""}`), ...loop.results.map(loopResult)]
+      : []
+  );
+}
+
 function render() {
   text($("#version"), state.version);
+  renderLoop();
   renderSummary();
   renderChannels();
   renderRingout();
@@ -284,12 +381,12 @@ function render() {
 }
 
 function show(view) {
-  for (const name of ["mics", "ringout", "events", "settings", "help"]) $(`#view-${name}`).hidden = name !== view;
+  for (const name of ["mics", "ringout", "loop", "events", "settings", "help"]) $(`#view-${name}`).hidden = name !== view;
   for (const button of document.querySelectorAll("nav button")) {
     if (button.dataset.view === view) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
-  if (view === "settings") send({ cmd: "refresh" });
+  if (view === "settings" || view === "loop") send({ cmd: "refresh" });
 }
 
 for (const button of document.querySelectorAll("[data-view]")) button.addEventListener("click", () => show(button.dataset.view));
@@ -302,6 +399,17 @@ $("#preset-load").addEventListener("click", () => send({ cmd: "load_preset", nam
 $("#sound-enabled").addEventListener("change", (event) => send({ cmd: "sound", enabled: event.target.checked }));
 $("#sound-output").addEventListener("change", (event) => send({ cmd: "sound", output: event.target.value }));
 $("#sound-test").addEventListener("click", () => send({ cmd: "sound", test: true }));
+$("#loop-start").addEventListener("click", () => {
+  const chosen = state.loop.cards.filter((c) => loopSelected.get(c.key));
+  send({
+    cmd: "start_loop",
+    devices: chosen.map((c) => c.key),
+    outputs: Object.fromEntries(chosen.map((c) => [c.key, c.output])),
+    level: Number($("#loop-level").value),
+    label: $("#loop-label").value,
+  });
+});
+$("#loop-cancel").addEventListener("click", () => send({ cmd: "cancel_loop" }));
 $("#thresholds-reset").addEventListener("click", () => send({ cmd: "reset_thresholds" }));
 $("#year").textContent = new Date().getFullYear();
 

@@ -13,7 +13,7 @@ Sledovanie a testovanie mikrofónov v nahrávacom štúdiu Rádia 9
 
 </div>
 
-Mikrofóny idú cez jeden alebo viac interfejsov Focusrite do počítača. MicWatch priebežne analyzuje každý vstup a upozorní na poruchu. Zvuk len počúva: do reťazca nezasahuje a na výstupy Focusritu nič neposiela.
+Mikrofóny idú cez jeden alebo viac interfejsov Focusrite do počítača. MicWatch priebežne analyzuje každý vstup a upozorní na poruchu. Pri bežnom sledovaní zvuk len počúva: do reťazca nezasahuje a na výstupy Focusritu nič neposiela. Výnimkou je skúška slučky, ktorú spúšťaš sám.
 
 ![Hlavná obrazovka so štyrmi mikrofónmi](docs/screenshots/hlavna-obrazovka.png)
 
@@ -30,6 +30,8 @@ Mikrofóny idú cez jeden alebo viac interfejsov Focusrite do počítača. MicWa
 | Clipping | prebudený vstup |
 | Odpojené | karta zmizla z počítača, po pripojení sa napojí sama |
 
+Skúška slučky pošle zo zvukovej karty skúšobný signál cez krabičku a kompresor späť na vstup a nájde brum, vysoký tón, presluch, skreslenie, výpadky, praskanie a stratu výšok. Opakovaním s kratším reťazcom sa ukáže, ktorý článok robí chybu.
+
 K tomu test mikrofónu s verdiktom, ring-out pri ladení zostavy, presety relácií, CSV log udalostí a voliteľné pípnutie na slúchadlá alebo reproduktor počítača.
 
 ## Snímky
@@ -40,13 +42,16 @@ K tomu test mikrofónu s verdiktom, ring-out pri ladení zostavy, presety relác
 ### Ring-out
 ![Ring-out](docs/screenshots/ring-out.png)
 
+### Skúška slučky
+![Skúška slučky](docs/screenshots/slucka.png)
+
 ### Udalosti
 ![Zoznam udalostí](docs/screenshots/udalosti.png)
 
 ### Nastavenia
 ![Nastavenia](docs/screenshots/nastavenia.png)
 
-Snímky sú z demo režimu s umelým zvukom.
+Snímky sú z demo režimu s umelým zvukom a umelým reťazcom s chybami.
 
 ## Inštalácia
 

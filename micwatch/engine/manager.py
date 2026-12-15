@@ -25,6 +25,7 @@ class Manager:
         self.workers: dict[str, tuple] = {}  # kľúč -> (proces, fronta príkazov)
         self.wanted: set[str] = set()
         self.lost: set[str] = set()
+        self.paused: set[str] = set()  # karty, ktoré práve meria skúška slučky
         self.next_try = 0.0
         self.available: list[dict] = []
 
@@ -44,6 +45,15 @@ class Manager:
     def send(self, device: str, command: dict) -> None:
         if device in self.workers:
             self.workers[device][1].put(command)
+
+    def pause(self, key: str) -> None:
+        self.paused.add(key)
+        if key in self.workers:
+            self._stop(key)
+
+    def resume(self, key: str) -> None:
+        self.paused.discard(key)
+        self.next_try = 0.0
 
     def restart(self) -> None:
         """Po zmene prahov alebo kanálov sa streamy otvoria nanovo."""
@@ -73,7 +83,7 @@ class Manager:
             if not process.is_alive() and self.output.empty():
                 messages += self._lose(key, "Proces zariadenia skončil")
 
-        if self.wanted - set(self.workers) and time.monotonic() >= self.next_try:
+        if self.wanted - set(self.workers) - self.paused and time.monotonic() >= self.next_try:
             self.next_try = time.monotonic() + RETRY_SECONDS
             self._connect()
         return messages
@@ -83,7 +93,7 @@ class Manager:
             present = {d["key"]: d for d in self.refresh()}
         except RuntimeError:
             return
-        for key in self.wanted - set(self.workers):
+        for key in self.wanted - set(self.workers) - self.paused:
             if key not in present:
                 continue
             for index in range(present[key]["channels"]):

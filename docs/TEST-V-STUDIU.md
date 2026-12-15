@@ -43,6 +43,18 @@ Ku každému kroku si zapíš čas z hodín.
 
 Pri kroku 5 nemaj na hlave slúchadlá a hlasitosť pridávaj po malých krokoch.
 
+## Skúška slučky
+
+Rob ju mimo vysielania. Postup a zapojenie sú v [návode](NAVOD.md#skúška-slučky). Pre štúdio Rádia 9:
+
+1. Výstup kompresora presuň z mixu na vstup karty. Mix nechaj odpojený počas celého merania.
+2. Spusti meranie „Celý reťazec“ na oboch kartách a zapíš, čo apka našla.
+3. Odpoj kompresor a spusť meranie „Bez kompresora“: výstup krabičky rovno na vstup karty.
+4. Spusti „Len kábel“: výstup karty káblom rovno na jej vstup. Toto meranie má vyjsť čisté, je to porovnanie.
+5. Pri podozrení na zlý kontakt zopakuj meranie a pritom hýb krabičkou a káblami.
+
+Pošli mi výsledky z jednotlivých meraní (obrazovka alebo zoznam nálezov), podľa nich doladím hranice.
+
 ## Po teste
 
 Potrebné na doladenie:

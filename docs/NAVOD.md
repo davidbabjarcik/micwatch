@@ -59,6 +59,36 @@ Dlhý držaný tón (flauta, syntezátor) môže ukázať „Zvoní“, aj keď 
 - **Občasný výpadok:** zaškrtni „Má byť živý“, nauč šum a nechaj apku bežať. V Udalostiach ostane čas každého výpadku.
 - **Čo apka nevidí:** apka počuje len to, čo príde na vstup Focusritu. Poruchu v slúchadlovom odposluchu, na CD prehrávači alebo na ceste za kartou nezachytí.
 
+## Skúška slučky
+
+Slúži na hľadanie porúch v reťazci mikrofón, krabička, kompresor. Apka pošle zo zvukovej karty skúšobný signál, ten prejde reťazcom a vráti sa na vstup karty. Porovná ho s pôvodným a nájde brum, vysoký tón, presluch, skreslenie, výpadky, praskanie a stratu výšok alebo hĺbok. Pri bežnom sledovaní apka na výstupy nič neposiela, tu to robí len na tvoj pokyn.
+
+Zapojenie:
+
+1. Výstup kompresora pripoj na vstup karty namiesto mixu. Mix a vysielanie tak signál nepočujú.
+2. Odpoj slúchadlá a monitory od výstupov karty.
+3. Výstup 1 karty ide do krabičky pre mikrofón 1, výstup 2 do krabičky pre mikrofón 2. Každý kanál sa vráti na vstup s rovnakým číslom.
+
+Postup:
+
+1. Otvor záložku **Slučka**, zaškrtni karty a skontroluj výstup pri každej. Apka ho uhádne podľa názvu karty.
+2. Úroveň nechaj na -20 dBFS. Ak sa do krabičky hodí len mikrofónová úroveň, daj -40 alebo menej. Ak apka hlási clipping, úroveň zníž.
+3. Do poľa „Popis merania“ napíš, čo meriaš, napríklad „Celý reťazec“. Popis sa uloží k výsledku.
+4. Stlač **Spustiť skúšku**. Meranie jednej karty trvá asi 15 sekúnd na každý kanál. Počas merania sa sledovanie tej karty na chvíľu pozastaví.
+5. Pri každom kanáli uvidíš „V poriadku“, „Vystraha“ alebo „Chyba“, nálezy s radou, čo skontrolovať, hlavné čísla a krivku odozvy.
+
+Ako zistiť, kde je chyba: zopakuj meranie s kratším reťazcom a porovnaj.
+
+| Meranie | Zapojenie | Čo to ukáže |
+|---|---|---|
+| Celý reťazec | karta, krabička, kompresor, karta | či chyba v reťazci vôbec je |
+| Bez kompresora | karta, krabička, karta | chyba zmizla: robí ju kompresor |
+| Len kábel | výstup karty rovno na jej vstup | chyba ostala aj tu: je v karte, napájaní alebo počítači |
+
+Apka pri každom ďalšom meraní tej istej karty vypíše, čo sa zmenilo oproti minulému (hlasitosť, šum, presluch, skreslenie, odozva), aj s popisom minulého merania.
+
+Čo meranie nepokryje: samotný mikrofón a jeho kábel, lebo signál sa do reťazca dostane až cez výstup karty. Pri meraní, ktoré mení kábel, hýb káblami a konektormi, aby sa ukázali zlé kontakty.
+
 ## Ďalšie funkcie
 
 - **Ring-out:** pri ladení reproduktorov v miestnosti zbiera všetky frekvencie, ktoré zazvonili, aj s pásmom 31-pásmového EQ.

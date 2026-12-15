@@ -160,6 +160,36 @@ footer {
 .links svg.line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .links svg.line .dot { fill: currentColor; stroke: none; }
 
+.warning { background: var(--warn-bg); border-radius: 8px; padding: 16px 24px; max-width: 70ch; }
+.warning ol { margin: 8px 0 0; }
+.warning li:last-child { margin-bottom: 0; }
+button.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+.loop-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-bottom: 12px; }
+#loop-progress { color: var(--muted); }
+.changes { border-left: 4px solid var(--warn); padding: 4px 16px; margin: 16px 0; }
+.changes p { margin: 4px 0; color: var(--text); }
+.loop-result { border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 8px; padding: 20px 24px; margin: 16px 0; background: var(--surface); }
+.loop-result[data-tone="warn"] { border-left-color: var(--warn); }
+.loop-result[data-tone="alarm"] { border-left-color: hsl(4 90% 74%); }
+.loop-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+.loop-head h3 { margin: 0; font-size: 24px; }
+.loop-state { font-size: 28px; font-weight: 800; color: var(--ok); }
+[data-tone="warn"] .loop-state { color: var(--warn); }
+[data-tone="alarm"] .loop-state { color: hsl(4 90% 74%); }
+.findings { list-style: none; padding: 0; margin: 12px 0 16px; }
+.findings li { display: grid; gap: 4px; margin-bottom: 12px; }
+.findings strong { font-size: 19px; }
+.findings span { color: var(--muted); max-width: 70ch; }
+.findings .none strong { color: var(--ok); }
+.metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px 24px; margin: 0 0 16px; }
+.metrics dt { color: var(--muted); font-size: 14px; }
+.metrics dd { margin: 0; font-size: 20px; font-weight: 600; }
+.response { width: 100%; max-width: 480px; display: block; }
+.response .grid { stroke: var(--line); stroke-width: 1; }
+.response .zero { stroke: var(--muted); stroke-width: 1; }
+.response .curve { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; }
+.caption { font-size: 14px; margin: 4px 0 0; }
+
 @media (max-width: 1100px) {
   .channel { grid-template-columns: minmax(180px, 1fr) minmax(0, 1.6fr); }
   .tools { flex-direction: row; flex-wrap: wrap; }

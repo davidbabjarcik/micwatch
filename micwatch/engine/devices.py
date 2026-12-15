@@ -49,6 +49,32 @@ def query_inputs() -> list[dict]:
     return make_inputs(list(sd.query_devices()), list(sd.query_hostapis()), host_apis())
 
 
+def query_outputs() -> list[dict]:
+    """Všetky výstupy vrátane Focusritu: potrebné len pre skúšku slučky."""
+    import sounddevice as sd
+
+    apis = list(sd.query_hostapis())
+    return [
+        {
+            "name": d["name"],
+            "index": index,
+            "channels": d["max_output_channels"],
+            "sample_rate": int(d["default_samplerate"]),
+        }
+        for index, d in enumerate(sd.query_devices())
+        if apis[d["hostapi"]]["name"] in host_apis() and d["max_output_channels"] > 0
+    ]
+
+
+def guess_output(input_key: str, outputs: list[str]) -> str:
+    """Výstup tej istej karty: zhoduje sa text v zátvorke, napr. „(Focusrite USB Audio)“."""
+    name, _, number = input_key.partition(" #")
+    base = name[name.find("(") + 1 : name.rfind(")")] if "(" in name else name
+    matches = [o for o in outputs if base and base.lower() in o.lower()]
+    position = int(number) - 1 if number.isdigit() else 0
+    return matches[position] if position < len(matches) else ""
+
+
 def _scan(pipe) -> None:
     try:
         pipe.send(query_inputs())
@@ -58,10 +84,23 @@ def _scan(pipe) -> None:
         pipe.close()
 
 
-def scan(timeout: float = 10.0) -> list[dict]:
+def _scan_outputs(pipe) -> None:
+    try:
+        pipe.send(query_outputs())
+    except Exception as error:
+        pipe.send(str(error))
+    finally:
+        pipe.close()
+
+
+def scan_outputs(timeout: float = 10.0) -> list[dict]:
+    return scan(timeout, _scan_outputs)
+
+
+def scan(timeout: float = 10.0, target=_scan) -> list[dict]:
     context = mp.get_context("spawn")
     receiver, sender = context.Pipe(duplex=False)
-    process = context.Process(target=_scan, args=(sender,), daemon=True)
+    process = context.Process(target=target, args=(sender,), daemon=True)
     process.start()
     sender.close()
     try:
