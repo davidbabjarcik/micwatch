@@ -60,7 +60,8 @@ Hotové balíky sú vo [vydaniach](https://github.com/davidbabjarcik/micwatch/re
 | Systém | Súbor | Postup |
 |---|---|---|
 | Windows 10 a 11 | `MicWatch-windows.zip` | rozbaliť celý priečinok a spustiť `MicWatch.exe` |
-| macOS (Intel, na Apple Silicon cez Rosettu) | `MicWatch-macos-intel.zip` | rozbaliť, presunúť `MicWatch.app` do Aplikácií a otvoriť |
+| macOS na Apple Silicon (M1 a novšie) | `MicWatch-macos-arm64.zip` | rozbaliť, presunúť `MicWatch.app` do Aplikácií a otvoriť |
+| macOS s procesorom Intel | `MicWatch-macos-intel.zip` | rozbaliť, presunúť `MicWatch.app` do Aplikácií a otvoriť |
 
 Balíky nie sú podpísané certifikátom, preto systém pri prvom spustení varuje:
 
